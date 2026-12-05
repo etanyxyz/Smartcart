@@ -486,6 +486,19 @@ class TestLists:
 
 
 class TestItems:
+    async def test_add_item_rejects_negative_quantity(self, bsc_ws):
+        """Quantities must be finite and non-negative (#16)."""
+        shopping_list = await create_list(bsc_ws)
+        result = await ws_call(
+            bsc_ws,
+            "items/add",
+            list_id=shopping_list["id"],
+            name="Milk",
+            quantity=-1,
+        )
+        assert result["success"] is False
+        assert result["error"]["code"] == "invalid_format"
+
     async def test_list_items_empty(self, bsc_ws):
         shopping_list = await create_list(bsc_ws)
         result = await ws_call(bsc_ws, "items/list", list_id=shopping_list["id"])

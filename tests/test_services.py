@@ -111,6 +111,18 @@ async def test_add_item_service_requires_name(cart, hass):
         )
 
 
+async def test_add_item_service_rejects_negative_quantity(cart, hass):
+    """Quantities must be finite and non-negative (#16)."""
+    cart.create_list("Weekly Shop")
+    with pytest.raises(vol.Invalid):
+        await hass.services.async_call(
+            DOMAIN,
+            "add_item",
+            {"name": "Milk", "list": "Weekly Shop", "quantity": -2},
+            blocking=True,
+        )
+
+
 async def test_complete_list_service(cart, hass):
     shopping_list = cart.create_list("Weekly Shop")
     await hass.services.async_call(

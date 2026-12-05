@@ -32,7 +32,7 @@ from .const import (
     PANEL_WEBCOMPONENT,
 )
 from .store import BetterShoppingCartStore
-from .ws_common import commit
+from .ws_common import _QTY, commit
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -52,7 +52,7 @@ ADD_ITEM_SCHEMA = vol.Schema(
         vol.Required("name"): cv.string,
         vol.Required("list"): cv.string,
         vol.Optional("section"): cv.string,
-        vol.Optional("quantity"): vol.Coerce(float),
+        vol.Optional("quantity"): _QTY,
         vol.Optional("unit"): cv.string,
         vol.Optional("note"): cv.string,
     }

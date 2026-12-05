@@ -242,9 +242,19 @@ class Crud:
         entry["items"] = [item for item in entry["items"] if not item["checked"]]
 
     def complete_list(self, list_id: str) -> ShoppingList:
-        """Mark a list as completed (used by history/repeat_last)."""
+        """Mark every item done and stamp the completion time.
+
+        Used by the ``complete_list`` service, ``lists/complete`` and
+        history/repeat_last; matches the documented service behaviour.
+        """
         entry = self._find("lists", list_id)
-        entry["completed_at"] = models.utc_now_iso()
+        now = models.utc_now_iso()
+        for item in entry["items"]:
+            if not item["checked"]:
+                item["checked"] = True
+                item["checked_at"] = now
+                self._record_history(item["name"], now)
+        entry["completed_at"] = now
         return ShoppingList.from_dict(entry)
 
     # ------------------------------------------------------------------
