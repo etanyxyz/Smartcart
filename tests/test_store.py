@@ -251,6 +251,29 @@ async def test_load_runs_all_migrations_in_one_pass(store, hass):
     assert fresh.layouts()[0].hidden_sections == []
 
 
+async def test_create_layout_uses_display_order_after_migration(store, hass):
+    """Restored defaults are appended to the array; layouts must sort (#5)."""
+    old_payload = {
+        "version": STORAGE_VERSION,
+        "sections": [
+            {"id": name.lower(), "name": name, "icon": icon, "order": order}
+            for order, (name, icon) in enumerate(DEFAULT_SECTIONS)
+            if name != "Produce"
+        ],
+        "layouts": [],
+        "lists": [],
+        "templates": [],
+        "category_map": {},
+        "settings": dict(DEFAULT_SETTINGS),
+    }
+    await store._store.async_save(old_payload)
+    fresh = BetterShoppingCartStore(hass)
+    await fresh.async_load()
+    layout = fresh.create_layout("New Layout")
+    assert layout.section_order == [s.id for s in fresh.sections()]
+    assert fresh.section(layout.section_order[0]).name == "Produce"
+
+
 async def test_load_migrates_layout_hidden_sections(store, hass):
     """The "Hidden sections" UI is gone (NOTES: Layouts tab), so stored
     hidden lists are cleared on load: every section in a layout's order is
