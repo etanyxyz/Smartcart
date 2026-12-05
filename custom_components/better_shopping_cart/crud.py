@@ -275,9 +275,11 @@ class Crud:
         """Add an item; without ``section_id`` it is auto-categorised."""
         entry = self._find("lists", list_id)
         sid = self.categorise(name, section_id)
-        in_section = max(
-            (i["order"] for i in entry["items"] if i["section_id"] == sid), default=-1
-        )
+        # Order is a global per-list position (unique across sections): the
+        # todo entity and the panel both sort by it, and reorder_items
+        # renumbers globally. Per-section values would collide across
+        # sections and place new items unpredictably after a drag (#6).
+        last = max((i["order"] for i in entry["items"]), default=-1)
         item: dict[str, Any] = {
             "id": models.new_id(),
             "name": name,
@@ -289,7 +291,7 @@ class Crud:
             "checked_at": None,
             "added_by": added_by,
             "created_at": models.utc_now_iso(),
-            "order": in_section + 1,
+            "order": last + 1,
         }
         entry["items"].append(item)
         return Item.from_dict(item)

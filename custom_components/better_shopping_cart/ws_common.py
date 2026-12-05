@@ -47,6 +47,8 @@ def _finite(value: float) -> float:
 
 
 _QTY = vol.All(vol.Coerce(float), vol.Range(min=0), _finite)
+# An updatable quantity: a valid quantity, or explicit null (clears it).
+_OPT_QTY = vol.Any(_QTY, None)
 
 
 def get_store(hass: HomeAssistant) -> BetterShoppingCartStore:

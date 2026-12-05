@@ -618,6 +618,22 @@ async def test_history_backfilled_on_load(store, hass):
     assert fresh.recent_checked() == ["Milk"]
 
 
+async def test_item_order_is_global_across_sections(store):
+    """Order values are unique per list, not per section (#6)."""
+    await store.async_load()
+    lst = store.create_list("Weekly")
+    milk = store.add_item(lst.id, "Milk")    # Dairy
+    apple = store.add_item(lst.id, "Apple")  # Produce
+    bread = store.add_item(lst.id, "Bread")  # Bakery
+    assert [milk.order, apple.order, bread.order] == [0, 1, 2]
+    # after a global (drag) reorder, a new item still appends at the end
+    store.reorder_items(lst.id, [bread.id, apple.id, milk.id])
+    eggs = store.add_item(lst.id, "Eggs")
+    assert eggs.order == 3
+    orders = [i.order for i in store.items(lst.id)]
+    assert len(orders) == len(set(orders))
+
+
 async def test_update_item_with_learning(store):
     await store.async_load()
     lst = store.create_list("Weekly")

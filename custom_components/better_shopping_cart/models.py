@@ -94,7 +94,7 @@ class Item:
     checked_at: str | None = None
     added_by: str | None = None  # HA user name
     created_at: str = ""  # set on create
-    order: int = 0  # position within its section
+    order: int = 0  # global position within its list (unique across sections)
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize to the persisted store shape."""
