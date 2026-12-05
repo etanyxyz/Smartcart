@@ -83,7 +83,7 @@ class Crud:
             )
         remaining = [s for s in self.data["sections"] if s["id"] != section_id]
         target = next(
-            (s for s in remaining if s["name"] == "Other"),
+            (s for s in remaining if normalise_name(s["name"]) == "other"),
             remaining[0] if remaining else None,
         )
         if target is not None:
@@ -214,6 +214,8 @@ class Crud:
     def delete_list(self, list_id: str) -> None:
         """Delete a shopping list and its items."""
         entry = self._find("lists", list_id)
+        if self.data["settings"].get("active_list_id") == list_id:
+            self.data["settings"]["active_list_id"] = None
         self.data["lists"].remove(entry)
 
     def clear_list(self, list_id: str) -> None:

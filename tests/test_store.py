@@ -274,6 +274,42 @@ async def test_create_layout_uses_display_order_after_migration(store, hass):
     assert fresh.section(layout.section_order[0]).name == "Produce"
 
 
+async def test_case_variant_default_names_match_everywhere(store, hass):
+    """Normalised identity must hold for categorise/fallback lookups (#10)."""
+    old_payload = {
+        "version": STORAGE_VERSION,
+        "sections": [
+            {
+                "id": name.lower(),
+                "name": name.lower() if name in ("Dairy", "Other") else name,
+                "icon": icon,
+                "order": order,
+            }
+            for order, (name, icon) in enumerate(DEFAULT_SECTIONS)
+        ],
+        "layouts": [],
+        "lists": [],
+        "templates": [],
+        "category_map": {},
+        "settings": dict(DEFAULT_SETTINGS),
+    }
+    await store._store.async_save(old_payload)
+    fresh = BetterShoppingCartStore(hass)
+    await fresh.async_load()
+    lst = fresh.create_list("Shop")
+    # built-in dictionary matches the case-variant "dairy"
+    item = fresh.add_item(lst.id, "Milk")
+    assert fresh.section(item.section_id).name.lower() == "dairy"
+    # unknown names reuse the case-variant "uncategorised"? (canonical here)
+    unknown = fresh.add_item(lst.id, "Quantum Widget")
+    assert fresh.section(unknown.section_id).name == SECTION_UNCATEGORISED
+    # deleting a custom section moves items to the case-variant "other"
+    custom = fresh.create_section("Deli")
+    salami = fresh.add_item(lst.id, "Salami", section_id=custom.id)
+    fresh.delete_section(custom.id)
+    assert fresh.section(fresh.item(lst.id, salami.id).section_id).name.lower() == "other"
+
+
 async def test_load_migrates_layout_hidden_sections(store, hass):
     """The "Hidden sections" UI is gone (NOTES: Layouts tab), so stored
     hidden lists are cleared on load: every section in a layout's order is

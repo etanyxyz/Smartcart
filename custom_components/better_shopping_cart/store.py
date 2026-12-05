@@ -282,8 +282,9 @@ class BetterShoppingCartStore(Crud):
             return learned
         section_name = DEFAULT_CATEGORY_MAP.get(normalised)
         if section_name:
+            wanted = normalise_name(section_name)
             for entry in self.data["sections"]:
-                if entry["name"] == section_name:
+                if normalise_name(entry["name"]) == wanted:
                     return entry["id"]
         return self._ensure_uncategorised()
 
@@ -294,8 +295,9 @@ class BetterShoppingCartStore(Crud):
 
     def _ensure_uncategorised(self) -> str:
         """Return (creating if needed) the fallback section for items."""
+        wanted = normalise_name(SECTION_UNCATEGORISED)
         for entry in self.data["sections"]:
-            if entry["name"] == SECTION_UNCATEGORISED:
+            if normalise_name(entry["name"]) == wanted:
                 return entry["id"]
         entry: dict[str, Any] = {
             "id": models.new_id(),
