@@ -1001,6 +1001,15 @@ class TestSettings:
         assert result["success"] is False
         assert result["error"]["code"] == "invalid_format"
 
+    async def test_update_does_not_persist_envelope_keys(self, bsc_ws, hass):
+        """The WS envelope id/type must never leak into stored settings (#1)."""
+        result = await ws_call(bsc_ws, "settings/update", hide_checked=True)
+        assert result["success"] is True
+        assert set(result["result"]["settings"]) == set(DEFAULT_SETTINGS)
+        fresh = BetterShoppingCartStore(hass)
+        await fresh.async_load()
+        assert set(fresh.settings()) == set(DEFAULT_SETTINGS)
+
     async def test_update_unknown_layout(self, bsc_ws):
         result = await ws_call(
             bsc_ws, "settings/update", default_layout_id="does-not-exist"

@@ -13,8 +13,12 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
-from .const import DOMAIN, SIGNAL_UPDATED
+from .const import DEFAULT_SETTINGS, DOMAIN, SIGNAL_UPDATED
 from .ws_common import _ID, _TYPE, Msg, as_error, commit, get_store
+
+# The only keys settings/update may write (the WS envelope keys "type"/"id"
+# must never leak into the persisted settings dict).
+SETTINGS_KEYS = tuple(DEFAULT_SETTINGS)
 
 # ---------------------------------------------------------------------------
 # Settings
@@ -68,8 +72,10 @@ async def websocket_settings_update(
             and store.shopping_list(active_list_id) is None
         ):
             raise ValueError(f"unknown list: {active_list_id}")
+        # Whitelist the known settings keys: the WS envelope keys ("type",
+        # "id") must never be persisted into the settings dict.
         settings = store.update_settings(
-            {key: value for key, value in msg.items() if key != "type"}
+            {key: msg[key] for key in SETTINGS_KEYS if key in msg}
         )
     except ValueError as err:
         raise as_error(err) from err

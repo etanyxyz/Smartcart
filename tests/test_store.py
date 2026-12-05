@@ -16,6 +16,7 @@ from custom_components.better_shopping_cart.const import (
     DEFAULT_SETTINGS,
     SECTION_UNCATEGORISED,
     STORAGE_VERSION,
+    default_data,
     normalise_name,
 )
 from custom_components.better_shopping_cart.models import TemplateItem
@@ -204,6 +205,21 @@ async def test_load_migrates_default_sections(store, hass):
     again = BetterShoppingCartStore(hass)
     await again.async_load()
     assert [s.id for s in again.sections()] == [s.id for s in fresh.sections()]
+
+
+async def test_load_strips_unknown_settings_keys(store, hass):
+    """Older versions leaked the WS envelope id into settings; strip it (#1)."""
+    data = default_data()
+    data["sections"] = [
+        {"id": name.lower(), "name": name, "icon": icon, "order": order}
+        for order, (name, icon) in enumerate(DEFAULT_SECTIONS)
+    ]
+    data["settings"]["id"] = 7
+    await store._store.async_save(data)
+    fresh = BetterShoppingCartStore(hass)
+    await fresh.async_load()
+    assert "id" not in fresh.settings()
+    assert fresh.settings() == DEFAULT_SETTINGS
 
 
 async def test_load_migrates_layout_hidden_sections(store, hass):

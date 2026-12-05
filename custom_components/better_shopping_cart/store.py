@@ -73,6 +73,7 @@ class BetterShoppingCartStore(Crud):
             if (
                 self._migrate_default_sections()
                 or self._migrate_layout_hidden_sections()
+                or self._migrate_settings_keys()
             ):
                 await self.async_save()
 
@@ -169,6 +170,21 @@ class BetterShoppingCartStore(Crud):
                 "Migrated shopping cart layouts (cleared hidden sections)"
             )
         return changed
+
+    def _migrate_settings_keys(self) -> bool:
+        """Drop unknown keys from the settings dict.
+
+        Older versions leaked the WebSocket envelope ``id`` into settings on
+        every ``settings/update``; strip anything that is not a known setting.
+        Returns True when the payload changed.
+        """
+        settings = self.data.get("settings", {})
+        unknown = [key for key in settings if key not in DEFAULT_SETTINGS]
+        for key in unknown:
+            del settings[key]
+        if unknown:
+            _LOGGER.info("Migrated shopping cart settings (removed %s)", unknown)
+        return bool(unknown)
 
     # ------------------------------------------------------------------
     # Read access
