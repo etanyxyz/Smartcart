@@ -22,6 +22,9 @@ SIGNAL_UPDATED = f"{DOMAIN}_updated"
 STORAGE_KEY = "better_shopping_cart.json"
 STORAGE_VERSION = 1
 
+# Maximum purchase-history entries kept for history/recent.
+HISTORY_LIMIT = 200
+
 # Section that receives items with no known category.
 SECTION_UNCATEGORISED = "Uncategorised"
 
@@ -47,6 +50,7 @@ def default_data() -> dict[str, Any]:
         "lists": [],
         "templates": [],
         "category_map": {},
+        "history": [],
         "settings": dict(DEFAULT_SETTINGS),
     }
 

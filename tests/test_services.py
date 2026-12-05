@@ -131,6 +131,20 @@ async def test_complete_list_service(cart, hass):
     assert cart.shopping_list(shopping_list.id).completed_at is not None
 
 
+async def test_complete_list_service_marks_items_done(cart, hass):
+    """complete_list checks every item, per the documented behaviour (#2)."""
+    shopping_list = cart.create_list("Weekly Shop")
+    cart.add_item(shopping_list.id, "Milk")
+    cart.add_item(shopping_list.id, "Bread")
+    await hass.services.async_call(
+        DOMAIN, "complete_list", {"list": "weekly shop"}, blocking=True
+    )
+    completed = cart.shopping_list(shopping_list.id)
+    assert completed.completed_at is not None
+    assert all(i.checked for i in completed.items)
+    assert all(i.checked_at for i in completed.items)
+
+
 async def test_complete_list_service_unknown_list(cart, hass):
     with pytest.raises(HomeAssistantError, match="unknown list"):
         await hass.services.async_call(

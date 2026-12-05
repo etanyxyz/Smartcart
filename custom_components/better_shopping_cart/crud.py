@@ -253,7 +253,6 @@ class Crud:
             if not item["checked"]:
                 item["checked"] = True
                 item["checked_at"] = now
-                self._record_history(item["name"], now)
         entry["completed_at"] = now
         return ShoppingList.from_dict(entry)
 
