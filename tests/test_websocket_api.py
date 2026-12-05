@@ -273,6 +273,22 @@ class TestLayouts:
         assert result["success"] is False
         assert result["error"]["code"] == "invalid_format"
 
+    async def test_update_layout_rejects_unknown_sections(self, bsc_ws):
+        """section_order ids must reference existing sections (#15)."""
+        layouts = await ws_call(bsc_ws, "layouts/list")
+        layout = layouts["result"]["layouts"][0]
+        result = await ws_call(
+            bsc_ws,
+            "layouts/update",
+            layout_id=layout["id"],
+            section_order=["does-not-exist"],
+        )
+        assert result["success"] is False
+        assert result["error"]["code"] == "home_assistant_error"
+        assert "unknown section" in result["error"]["message"]
+        after = await ws_call(bsc_ws, "layouts/list")
+        assert after["result"]["layouts"][0]["section_order"] == layout["section_order"]
+
     async def test_update_layout(self, bsc_ws):
         layouts = await ws_call(bsc_ws, "layouts/list")
         layout_id = layouts["result"]["layouts"][0]["id"]

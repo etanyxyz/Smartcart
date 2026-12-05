@@ -37,8 +37,15 @@ _OPT_NAME = vol.Any(_NAME, None)
 _ID = vol.Any(cv.string, None)
 # An optional free-form string: a string, or null (null = leave unchanged).
 _OPT_STRING = vol.Any(cv.string, None)
-# A quantity: any number.
-_QTY = vol.Coerce(float)
+# A quantity: a finite, non-negative number.
+def _finite(value: float) -> float:
+    """Reject NaN/Infinity quantities (they do not survive JSON round-trips)."""
+    if not math.isfinite(value):
+        raise vol.Invalid("quantity must be a finite number")
+    return value
+
+
+_QTY = vol.All(vol.Coerce(float), vol.Range(min=0), _finite)
 
 
 def get_store(hass: HomeAssistant) -> BetterShoppingCartStore:
