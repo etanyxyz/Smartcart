@@ -99,7 +99,9 @@ async def notify_item_added(
     message = f"{user_name} added {item.name} to {list_name}"
     try:
         await hass.services.async_call(domain, service_name, {"message": message})
-    except HomeAssistantError as err:
+    except Exception as err:  # noqa: BLE001 - notify must never break items/add
+        # Includes schema-validation errors (vol.Invalid / probatio.Invalid)
+        # raised synchronously by async_call, not just HomeAssistantError.
         _LOGGER.warning(
             "Could not send shopping cart notification via %s.%s: %s",
             domain,
