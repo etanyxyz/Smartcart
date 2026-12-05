@@ -30,7 +30,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .const import DOMAIN, SIGNAL_UPDATED
 from .models import Item, ShoppingList
 from .store import BetterShoppingCartStore
-from .ws_common import commit
+from .ws_common import commit, notify_item_added
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -127,12 +127,16 @@ class BscTodoListEntity(TodoListEntity):
         """Add a todo item (``todo/add_item``); auto-categorised as usual."""
         section_id, note = self._parse_description(item.description)
         try:
-            self._store.add_item(
+            created = self._store.add_item(
                 self._list_id, item.summary, section_id=section_id, note=note
             )
+            list_name = self._store.shopping_list(self._list_id).name
         except ValueError as err:
             raise HomeAssistantError(str(err)) from err
         await commit(self.hass, self._store)
+        await notify_item_added(
+            self.hass, self._store.settings(), created, list_name
+        )
 
     async def async_update_todo_item(self, item: TodoItem) -> None:
         """Update a todo item (``todo/update_item``)."""

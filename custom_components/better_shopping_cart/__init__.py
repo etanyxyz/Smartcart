@@ -32,7 +32,7 @@ from .const import (
     PANEL_WEBCOMPONENT,
 )
 from .store import BetterShoppingCartStore
-from .ws_common import _QTY, commit
+from .ws_common import _QTY, commit, notify_item_added
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -100,8 +100,9 @@ async def _async_add_item(call: ServiceCall) -> None:
         if user is not None:
             user_name = user.name
     try:
-        store.add_item(
-            _resolve_list_id(store, data["list"]),
+        list_id = _resolve_list_id(store, data["list"])
+        item = store.add_item(
+            list_id,
             data["name"],
             section_id=_resolve_section_id(store, data.get("section")),
             quantity=data.get("quantity"),
@@ -109,9 +110,11 @@ async def _async_add_item(call: ServiceCall) -> None:
             note=data.get("note"),
             added_by=user_name,
         )
+        list_name = store.shopping_list(list_id).name
     except ValueError as err:
         raise HomeAssistantError(str(err)) from err
     await commit(hass, store)
+    await notify_item_added(hass, store.settings(), item, list_name, user_name)
 
 
 async def _async_complete_list(call: ServiceCall) -> None:

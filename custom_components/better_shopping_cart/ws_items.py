@@ -99,10 +99,10 @@ async def websocket_items_add(
     connection.send_result(msg["id"], {"item": item.to_dict()})
     await notify_item_added(
         hass,
-        connection,
         store.settings(),
         item,
         list_name,
+        user.name if user is not None else None,
     )
 
 

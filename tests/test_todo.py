@@ -68,6 +68,30 @@ class TestTodoEntities:
         assert todo_items[0].status == TodoItemStatus.NEEDS_ACTION
         assert hass.states.get(entity.entity_id).state == "1"
 
+    async def test_add_item_notifies_when_enabled(self, hass):
+        """todo/add_item sends the configured notification too (#17)."""
+        calls = []
+
+        async def fake(call):
+            calls.append(call)
+
+        hass.services.async_register("notify", "demo", fake)
+        store: BetterShoppingCartStore = hass.data[DOMAIN]
+        store.update_settings(
+            {"notify_on_add": True, "notify_service": "notify.demo"}
+        )
+        shopping_list = await make_list(hass)
+        entity = todo_entity(hass, shopping_list.id)
+        await hass.services.async_call(
+            "todo",
+            "add_item",
+            {"entity_id": entity.entity_id, "item": "milk"},
+            blocking=True,
+        )
+        await hass.async_block_till_done()
+        assert len(calls) == 1
+        assert calls[0].data["message"] == "Home Assistant added milk to Shop"
+
     async def test_update_status_via_service(self, hass):
         shopping_list = await make_list(hass)
         entity = todo_entity(hass, shopping_list.id)

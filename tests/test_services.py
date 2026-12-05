@@ -64,6 +64,24 @@ async def test_add_item_service_records_added_by(cart, hass, hass_admin_user):
     assert item.added_by == hass_admin_user.name
 
 
+async def test_add_item_service_notifies_when_enabled(cart, hass):
+    """The service add path sends the configured notification too (#17)."""
+    calls = []
+
+    async def fake(call):
+        calls.append(call)
+
+    hass.services.async_register("notify", "demo", fake)
+    cart.create_list("Weekly Shop")
+    cart.update_settings({"notify_on_add": True, "notify_service": "notify.demo"})
+    await hass.services.async_call(
+        DOMAIN, "add_item", {"name": "Milk", "list": "Weekly Shop"}, blocking=True
+    )
+    await hass.async_block_till_done()
+    assert len(calls) == 1
+    assert calls[0].data["message"] == "Home Assistant added Milk to Weekly Shop"
+
+
 async def test_add_item_service_auto_categorises(cart, hass):
     """Without a section the item is auto-categorised like the WS path."""
     cart.create_list("Weekly Shop")

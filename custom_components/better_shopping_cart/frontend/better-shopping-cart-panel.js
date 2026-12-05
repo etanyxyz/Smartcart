@@ -79,6 +79,7 @@ class BetterShoppingCartPanel extends dataMixin(
     this._refreshing = false;
     this._refreshQueued = false;
     this._unsubscribe = null;
+    this._docKeydown = null;
   }
 
   /** Wrapper properties; setters are idempotent. */
@@ -130,6 +131,12 @@ class BetterShoppingCartPanel extends dataMixin(
     this._hass = null;
     this._rendered = false;
     this._teardownSubscription();
+    // Drop the document-level Escape handler so repeated panel visits
+    // don't accumulate listeners retaining dead panel instances (#19).
+    if (this._docKeydown) {
+      document.removeEventListener("keydown", this._docKeydown);
+      this._docKeydown = null;
+    }
   }
 
   /** First render once the wrapper has handed over `hass`. */
@@ -369,8 +376,9 @@ class BetterShoppingCartPanel extends dataMixin(
     // Re-rendering the content moves focus out of the panel, so the
     // content-level handler above never sees the key. Catch Escape at the
     // document level too: it only acts while the menu or the confirm
-    // dialog is open, so it never interferes with other views.
-    document.addEventListener("keydown", (event) => {
+    // dialog is open, so it never interferes with other views. The handler
+    // is stored so disconnectedCallback can remove it again (#19).
+    this._docKeydown = (event) => {
       if (event.key !== "Escape") {
         return;
       }
@@ -381,7 +389,8 @@ class BetterShoppingCartPanel extends dataMixin(
         this._listMenuOpen = false;
         this._renderContent();
       }
-    });
+    };
+    document.addEventListener("keydown", this._docKeydown);
     // Close the list actions menu on any click outside it — blank areas,
     // section headers, appbar buttons — without a full re-render, so any
     // click action still lands on the live DOM. The ⋮ toggle button is
