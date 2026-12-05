@@ -969,6 +969,21 @@ class TestHistory:
         assert source_now["completed_at"] is not None
         assert [i["name"] for i in source_now["items"]] == ["Milk", "Bread"]
 
+    async def test_repeat_last_into_same_list(self, bsc_ws):
+        """Single-list flow: repeat the just-completed list itself (#3)."""
+        lst = await create_list(bsc_ws, "Weekly Shop")
+        await add_item(bsc_ws, lst["id"], "Milk")
+        await add_item(bsc_ws, lst["id"], "Bread")
+        await ws_call(bsc_ws, "lists/complete", list_id=lst["id"])
+        result = await ws_call(bsc_ws, "history/repeat_last", list_id=lst["id"])
+        assert result["success"] is True
+        copied = result["result"]["items"]
+        assert [i["name"] for i in copied] == ["Milk", "Bread"]
+        assert all(i["checked"] is False for i in copied)
+        # replaced, not duplicated
+        listed = await ws_call(bsc_ws, "items/list", list_id=lst["id"])
+        assert [i["name"] for i in listed["result"]["items"]] == ["Milk", "Bread"]
+
     async def test_repeat_last_unknown_list(self, bsc_ws):
         result = await ws_call(
             bsc_ws, "history/repeat_last", list_id="does-not-exist"
