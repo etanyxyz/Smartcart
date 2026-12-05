@@ -499,6 +499,24 @@ class TestItems:
         assert result["success"] is False
         assert result["error"]["code"] == "invalid_format"
 
+    async def test_update_item_clears_quantity_with_null(self, bsc_ws):
+        """Explicit null clears the quantity; omitting leaves it (#12)."""
+        shopping_list = await create_list(bsc_ws)
+        item = await add_item(bsc_ws, shopping_list["id"], "Milk", quantity=2)
+        kept = await ws_call(
+            bsc_ws, "items/update", list_id=shopping_list["id"], item_id=item["id"]
+        )
+        assert kept["result"]["item"]["quantity"] == 2
+        cleared = await ws_call(
+            bsc_ws,
+            "items/update",
+            list_id=shopping_list["id"],
+            item_id=item["id"],
+            quantity=None,
+        )
+        assert cleared["success"] is True
+        assert cleared["result"]["item"]["quantity"] is None
+
     async def test_list_items_empty(self, bsc_ws):
         shopping_list = await create_list(bsc_ws)
         result = await ws_call(bsc_ws, "items/list", list_id=shopping_list["id"])

@@ -6,6 +6,8 @@ ids) is mapped to a ``home_assistant_error`` WebSocket error response.
 """
 from __future__ import annotations
 
+from typing import Any
+
 import voluptuous as vol
 
 from homeassistant.components import websocket_api
@@ -16,6 +18,7 @@ from .ws_common import (
     _ID,
     _NAME,
     _OPT_NAME,
+    _OPT_QTY,
     _OPT_STRING,
     _QTY,
     _TYPE,
@@ -76,6 +79,7 @@ async def websocket_items_add(
         section_id = msg.get("section_id")
         if section_id is not None and store.section(section_id) is None:
             raise ValueError(f"unknown section: {section_id}")
+        user = connection.user
         item = store.add_item(
             msg["list_id"],
             msg["name"],
@@ -83,6 +87,7 @@ async def websocket_items_add(
             quantity=msg.get("quantity"),
             unit=msg.get("unit"),
             note=msg.get("note"),
+            added_by=user.name if user is not None else None,
         )
     except ValueError as err:
         raise as_error(err) from err
@@ -104,7 +109,7 @@ async def websocket_items_add(
         vol.Required("item_id"): cv.string,
         vol.Optional("name"): _OPT_NAME,
         vol.Optional("section_id"): _ID,
-        vol.Optional("quantity"): _QTY,
+        vol.Optional("quantity"): _OPT_QTY,
         vol.Optional("unit"): _OPT_STRING,
         vol.Optional("note"): _OPT_STRING,
     }
@@ -118,18 +123,22 @@ async def websocket_items_update(
     """Handle ``better_shopping_cart/items/update``.
 
     Moving the item to a new section records the choice in the learned
-    category map (PLAN.md §5).
+    category map (PLAN.md §5). Omitting ``quantity`` leaves it untouched;
+    an explicit ``null`` clears it.
     """
     store = get_store(hass)
+    kwargs: dict[str, Any] = {}
+    if "quantity" in msg:
+        kwargs["quantity"] = msg["quantity"]
     try:
         item = store.update_item(
             msg["list_id"],
             msg["item_id"],
             name=msg.get("name"),
             section_id=msg.get("section_id"),
-            quantity=msg.get("quantity"),
             unit=msg.get("unit"),
             note=msg.get("note"),
+            **kwargs,
         )
     except ValueError as err:
         raise as_error(err) from err

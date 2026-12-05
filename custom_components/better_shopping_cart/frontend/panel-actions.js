@@ -167,11 +167,11 @@ export const actionsMixin = (base) =>
         payload.name = name;
       }
       payload.section_id = row.querySelector(".edit-section").value;
-      if (qty !== "") {
-        payload.quantity = Number(qty);
-      }
-      // The frozen §5 contract maps null to "leave unchanged", so a cleared
-      // field is submitted as an empty string (falsy, renders nothing).
+      // Explicit null clears the quantity; a number sets it (#12).
+      payload.quantity = qty === "" ? null : Number(qty);
+      // The frozen §5 contract maps null to "leave unchanged" for strings,
+      // so a cleared field is submitted as an empty string (falsy, renders
+      // nothing).
       payload.unit = unit;
       payload.note = note;
       await this._mutate("items/update", payload);

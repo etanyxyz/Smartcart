@@ -303,16 +303,17 @@ class Crud:
         *,
         name: str | None = None,
         section_id: str | None = None,
-        quantity: float | None = None,
+        quantity: float | None = _UNCHANGED,
         unit: str | None = None,
         note: str | None = None,
         clear_note: bool = False,
     ) -> Item:
         """Update item fields; moving to a new section teaches the map.
 
-        ``note=None`` leaves the note untouched; ``clear_note=True`` clears
-        it (used by the todo platform, where clearing the description means
-        clearing the note).
+        ``quantity`` omitted leaves the quantity untouched; an explicit
+        ``None`` clears it. ``note=None`` leaves the note untouched;
+        ``clear_note=True`` clears it (used by the todo platform, where
+        clearing the description means clearing the note).
         """
         item_entry = self._find_item(list_id, item_id)
         if name is not None:
@@ -321,7 +322,7 @@ class Crud:
             self._find("sections", section_id)
             item_entry["section_id"] = section_id
             self.learn_category(item_entry["name"], section_id)
-        if quantity is not None:
+        if quantity is not _UNCHANGED:
             item_entry["quantity"] = quantity
         if unit is not None:
             item_entry["unit"] = unit

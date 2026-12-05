@@ -634,6 +634,18 @@ async def test_item_order_is_global_across_sections(store):
     assert len(orders) == len(set(orders))
 
 
+async def test_update_item_quantity_clear_sentinel(store):
+    """Omitted quantity = unchanged; explicit None clears it (#12)."""
+    await store.async_load()
+    lst = store.create_list("Weekly")
+    item = store.add_item(lst.id, "Milk", quantity=2.0)
+    unchanged = store.update_item(lst.id, item.id, unit="L")
+    assert unchanged.quantity == 2.0
+    cleared = store.update_item(lst.id, item.id, quantity=None)
+    assert cleared.quantity is None
+    assert store.item(lst.id, item.id).quantity is None
+
+
 async def test_update_item_with_learning(store):
     await store.async_load()
     lst = store.create_list("Weekly")
