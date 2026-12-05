@@ -81,8 +81,12 @@ export function templateItemRow(item, sections, dragId) {
     .join("");
   const name = item ? esc(item.name) : "";
   const qty = item && item.quantity != null ? String(item.quantity) : "";
+  // Unit/note have no inputs yet; carry them on the row so a Done commit
+  // preserves them instead of wiping them (#13).
+  const unit = item && item.unit ? esc(item.unit) : "";
+  const note = item && item.note ? esc(item.note) : "";
   return `
-    <div class="store-row template-item-row" data-drag-row data-drag-id="${dragId}">
+    <div class="store-row template-item-row" data-drag-row data-drag-id="${dragId}" data-unit="${unit}" data-note="${note}">
       <div class="template-item-main">
         <button type="button" class="icon-btn drag-handle" data-drag-handle aria-label="Drag to reorder item">
           <ha-icon icon="mdi:menu-vertical"></ha-icon>

@@ -201,11 +201,13 @@ export const templateActionsMixin = (base) =>
         const qtyRaw = row.querySelector(".template-item-qty").value.trim();
         const quantity = qtyRaw === "" ? null : Number(qtyRaw);
         // `quantity: null` is rejected by the schema; omit it instead.
+        // Unit/note ride along on the row's data attributes so editing a
+        // template never destroys them (#13).
         const entry = {
           name: itemName,
           section_id: row.querySelector(".template-item-section").value,
-          unit: null,
-          note: null,
+          unit: row.dataset.unit || null,
+          note: row.dataset.note || null,
         };
         if (quantity != null && !Number.isNaN(quantity)) {
           entry.quantity = quantity;

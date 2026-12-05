@@ -139,6 +139,9 @@ export const actionsMixin = (base) =>
       }
       const { list } = await this._ws("lists/create", payload);
       this._activeListId = list.id;
+      // Persist the selection like _selectList does, so a reload or another
+      // client opens the new list instead of the previous one (#22).
+      await this._ws("settings/update", { active_list_id: list.id });
       await this._refresh();
     }
 
@@ -176,6 +179,9 @@ export const actionsMixin = (base) =>
       payload.note = note;
       await this._mutate("items/update", payload);
       this._editingItemId = null;
+      // Render the closed form ourselves: background refreshes now skip
+      // rendering while edits are in progress (#20).
+      this._renderContent();
     }
 
     /**

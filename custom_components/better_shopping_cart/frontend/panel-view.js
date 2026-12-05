@@ -30,12 +30,13 @@ export function noListsState() {
   `;
 }
 
-/** Error state shown when a data fetch fails. */
+/** Error state shown when a data fetch fails, with a retry action (#23). */
 export function errorState(message) {
   return `
     <div class="empty">
       <ha-icon icon="mdi:alert-circle-outline"></ha-icon>
       <p>Could not load data: ${esc(message)}</p>
+      <button type="button" class="primary-btn" data-action="retry-refresh">Retry</button>
     </div>
   `;
 }

@@ -27,8 +27,11 @@ export const dataMixin = (base) =>
       await this._refresh();
     }
 
-    /** Re-fetch all store data and the active list's items. */
-    async _refresh() {
+    /** Re-fetch all store data and the active list's items.
+     *
+     * Own actions force a render; background update events pass
+     * forceRender=false so unsaved edits survive (#20). */
+    async _refresh(forceRender = true) {
       if (this._refreshing) {
         this._refreshQueued = true;
         return;
@@ -56,7 +59,9 @@ export const dataMixin = (base) =>
         }
         await this._loadItems();
         await this._ensureSubscription();
-        this._renderContent();
+        if (forceRender || !this._hasUnsavedEdits()) {
+          this._renderContent();
+        }
       } catch (err) {
         this._showError(err);
       } finally {
@@ -66,6 +71,34 @@ export const dataMixin = (base) =>
           this._refresh();
         }
       }
+    }
+
+    /**
+     * True when a background refresh must not rebuild the view (#20):
+     * open editors hold unsaved local state (template rows, rename forms,
+     * the inline item edit), and focused or filled text inputs would lose
+     * their text and focus to the innerHTML rebuild.
+     */
+    _hasUnsavedEdits() {
+      if (
+        this._editingTemplateId ||
+        this._editingSectionId ||
+        this._editingLayoutId ||
+        this._editingItemId
+      ) {
+        return true;
+      }
+      const active = this._root.activeElement;
+      if (
+        active &&
+        active.matches &&
+        active.matches("input[type=text], input[type=number], textarea")
+      ) {
+        return true;
+      }
+      return Array.from(
+        this._root.querySelectorAll(".add-input, .new-list-input")
+      ).some((input) => input.value.trim() !== "");
     }
 
     async _loadItems() {
@@ -89,7 +122,7 @@ export const dataMixin = (base) =>
         return;
       }
       this._unsubscribe = await this._hass.connection.subscribeMessage(
-        () => this._refresh(),
+        () => this._refresh(false),
         { type: WS + "subscribe", list_id: this._activeListId }
       );
     }

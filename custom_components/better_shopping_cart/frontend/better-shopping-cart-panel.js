@@ -257,9 +257,17 @@ class BetterShoppingCartPanel extends dataMixin(
     const hideChecked = Boolean(this._settings.hide_checked);
     const groups = this._groupItems();
     const viewSections = this._viewSections();
+    // Items whose section is outside the active layout must stay reachable:
+    // render their sections after the layout's ones instead of hiding them
+    // while the progress counter still counts them (#21).
+    const inLayout = new Set(viewSections.map((s) => s.id));
+    const extraSections = [...this._sections]
+      .sort((a, b) => a.order - b.order)
+      .filter((s) => !inLayout.has(s.id) && groups.has(s.id));
+    const allSections = [...viewSections, ...extraSections];
     // NOTES: Shopping Cart View - the layout's sections always render,
     // empty ones included; hide-checked hides items, not sections.
-    const sections = viewSections.map((section) => {
+    const sections = allSections.map((section) => {
       const items = groups.get(section.id) || [];
       const visible = hideChecked ? items.filter((i) => !i.checked) : items;
       return { section, visible, remaining: items.length - items.filter((i) => i.checked).length };
@@ -276,7 +284,7 @@ class BetterShoppingCartPanel extends dataMixin(
       checked: checkedCount,
       total: this._items.length,
       sections,
-      viewSections,
+      viewSections: allSections,
       editingItemId: this._editingItemId,
       listMenuOpen: this._listMenuOpen,
       confirm: this._confirmDeleteList,
@@ -300,6 +308,11 @@ class BetterShoppingCartPanel extends dataMixin(
     content.addEventListener("click", (event) => {
       const el = event.target.closest("[data-action]");
       if (!el || !content.contains(el)) {
+        return;
+      }
+      // The error state can replace any view; handle its retry first (#23).
+      if (el.dataset.action === "retry-refresh") {
+        safe(this._refresh());
         return;
       }
       const handler =
