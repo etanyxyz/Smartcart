@@ -91,6 +91,10 @@ async def websocket_items_add(
         )
     except ValueError as err:
         raise as_error(err) from err
+    # Capture the list name before the commit await: a concurrent
+    # lists/delete during the save must not turn the notify lookup into
+    # an AttributeError (#8).
+    list_name = store.shopping_list(msg["list_id"]).name
     await commit(hass, store)
     connection.send_result(msg["id"], {"item": item.to_dict()})
     await notify_item_added(
@@ -98,7 +102,7 @@ async def websocket_items_add(
         connection,
         store.settings(),
         item,
-        store.shopping_list(msg["list_id"]).name,
+        list_name,
     )
 
 

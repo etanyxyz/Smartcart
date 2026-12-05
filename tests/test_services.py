@@ -8,6 +8,7 @@ from __future__ import annotations
 import pytest
 import voluptuous as vol
 
+from homeassistant.core import Context
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
@@ -47,6 +48,20 @@ async def test_add_item_service(cart, hass):
     assert item.section_id == dairy.id
     assert item.quantity == 2
     assert item.unit == "L"
+
+
+async def test_add_item_service_records_added_by(cart, hass, hass_admin_user):
+    """The calling user's name is recorded on the item (#9)."""
+    cart.create_list("Weekly Shop")
+    await hass.services.async_call(
+        DOMAIN,
+        "add_item",
+        {"name": "Milk", "list": "Weekly Shop"},
+        blocking=True,
+        context=Context(user_id=hass_admin_user.id),
+    )
+    item = cart.lists()[0].items[0]
+    assert item.added_by == hass_admin_user.name
 
 
 async def test_add_item_service_auto_categorises(cart, hass):

@@ -94,6 +94,11 @@ async def _async_add_item(call: ServiceCall) -> None:
     hass = call.hass
     store = _get_store(hass)
     data = call.data
+    user_name = None
+    if call.context.user_id:
+        user = await hass.auth.async_get_user(call.context.user_id)
+        if user is not None:
+            user_name = user.name
     try:
         store.add_item(
             _resolve_list_id(store, data["list"]),
@@ -102,6 +107,7 @@ async def _async_add_item(call: ServiceCall) -> None:
             quantity=data.get("quantity"),
             unit=data.get("unit"),
             note=data.get("note"),
+            added_by=user_name,
         )
     except ValueError as err:
         raise HomeAssistantError(str(err)) from err
