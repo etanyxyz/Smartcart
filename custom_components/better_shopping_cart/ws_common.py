@@ -72,16 +72,18 @@ async def commit(hass: HomeAssistant, store: BetterShoppingCartStore) -> None:
 
 async def notify_item_added(
     hass: HomeAssistant,
-    connection: websocket_api.connection.ActiveConnection,
     settings: dict[str, Any],
     item: Item,
     list_name: str,
+    user_name: str | None = None,
 ) -> None:
     """Send ``"<user> added <item> to <list>"`` when enabled (PLAN.md M9).
 
-    ``notify_service`` is stored as ``"<domain>.<service>"`` (e.g.
-    ``"notify.demo"``). A missing or failing notify service must never break
-    ``items/add``, so every failure is logged and swallowed.
+    Shared by every single-item add path (WS ``items/add``, the ``add_item``
+    service and ``todo/add_item``); bulk paths (template apply, repeat_last)
+    stay silent. ``notify_service`` is stored as ``"<domain>.<service>"``
+    (e.g. ``"notify.demo"``). A missing or failing notify service must never
+    break the add, so every failure is logged and swallowed.
     """
     if not settings.get("notify_on_add"):
         return
@@ -94,9 +96,7 @@ async def notify_item_added(
             settings.get("notify_service"),
         )
         return
-    user = connection.user
-    user_name = (user.name if user is not None else None) or "Home Assistant"
-    message = f"{user_name} added {item.name} to {list_name}"
+    message = f"{user_name or 'Home Assistant'} added {item.name} to {list_name}"
     try:
         await hass.services.async_call(domain, service_name, {"message": message})
     except Exception as err:  # noqa: BLE001 - notify must never break items/add

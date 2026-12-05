@@ -1152,6 +1152,29 @@ class TestItemNotifications:
         added = await add_item(bsc_ws, shopping_list["id"], "Salsa")
         assert added["name"] == "Salsa"
 
+    async def test_add_item_succeeds_when_notify_schema_rejects(self, bsc_ws, hass):
+        """Schema-validation failures must never break items/add (#7)."""
+        import voluptuous as vol
+
+        async def handler(call):
+            pass
+
+        hass.services.async_register(
+            "notify",
+            "strict",
+            handler,
+            schema=vol.Schema({vol.Required("title"): str}),
+        )
+        await ws_call(
+            bsc_ws,
+            "settings/update",
+            notify_on_add=True,
+            notify_service="notify.strict",
+        )
+        shopping_list = await create_list(bsc_ws, "Test List")
+        added = await add_item(bsc_ws, shopping_list["id"], "Salsa")
+        assert added["name"] == "Salsa"
+
 
 class TestSubscribe:
     async def test_subscribe_streams_update_events(self, bsc_ws):
