@@ -40,7 +40,7 @@ works with dashboards, the built-in to-do card, and Assist voice).
 
 ## Requirements
 
-- Home Assistant **2025.1.0** or newer (tested on 2025.1.4).
+- Home Assistant **2025.1.0** or newer (tested on 2026.10.4 and 2026.12.0).
 
 ## Installation
 

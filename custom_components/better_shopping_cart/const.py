@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 DOMAIN = "better_shopping_cart"
-VERSION = "1.1"
+VERSION = "1.2"
 
 CONF_NAME = "name"
 

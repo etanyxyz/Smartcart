@@ -1,5 +1,45 @@
 # Changelog
 
+## v1.2 — Bug-hunt fixes (2026-12-05)
+
+24 issues found by a full-codebase bug hunt, all fixed and verified
+(186 automated tests on HA 2026.10.4; panel fixes verified live in the
+browser on HA 2026.12.0).
+
+### Fixed
+
+- **Settings integrity** — `settings/update` no longer persists the
+  WebSocket envelope `id` into the settings store; unknown keys are
+  stripped from existing stores on load (#1).
+- **`complete_list`** now marks every item done, as documented (#2).
+- **Repeat last shop** works when repeating into the just-completed list
+  itself (items are replaced with fresh unchecked copies) (#3).
+- **Purchase history** survives clear-completed / clear-list / delete-list
+  via a persistent history ledger, backfilled on upgrade (#4).
+- **New layouts** capture the displayed section order after the section
+  migration (#5).
+- **Item order** is now a globally unique per-list position: the todo
+  entity, drag reorder and new items agree (#6).
+- **Notifications**: a failing notify service can never break `items/add`
+  (#7), and the `add_item` service / `todo/add_item` now notify too (#17).
+- **`items/add`** no longer crashes when the list is deleted mid-commit (#8).
+- **`added_by`** is recorded for panel and service adds (#9).
+- **Auto-categorisation** matches case-variant default section names from
+  older installs (#10).
+- **Deleting the active list** clears `settings.active_list_id` (#11).
+- **Quantity can be cleared**: `items/update` accepts `quantity: null`,
+  and emptying the Qty field in the edit form works (#12).
+- **Template editor** preserves units and notes when saving (#13).
+- **Partial reorders** no longer leave duplicate order values (#14).
+- **`layouts/update`** rejects unknown section ids (#15).
+- **Quantities** must be finite and non-negative (#16).
+- **Load migrations** all run in a single pass (#18).
+- **Panel**: no more document-listener leak on reconnect (#19); background
+  refreshes no longer wipe in-progress edits or input focus (#20); items in
+  layout-excluded sections stay visible and editable (#21); a newly created
+  list stays active after reload (#22); the error state offers Retry (#23).
+- **README**: correct default-section count and reorder wording (#24).
+
 ## v1.1 — Smartcart (2026-11-27)
 
 The repository was renamed to **Smartcart** (`etanyxyz/Smartcart`) and the
