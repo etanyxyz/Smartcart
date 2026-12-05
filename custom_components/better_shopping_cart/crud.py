@@ -334,13 +334,19 @@ class Crud:
     def reorder_items(self, list_id: str, ordered_ids: list[str]) -> None:
         """Assign item order from a list of item ids (per-list).
 
-        Unknown ids are ignored; the remaining items keep their relative
-        order and are renumbered contiguously.
+        Unknown ids are ignored. Listed items take the given order; unlisted
+        items keep their relative order after them and are renumbered
+        contiguously, so a partial list never leaves duplicate order values.
         """
         entry = self._find("lists", list_id)
         by_id = {i["id"]: i for i in entry["items"]}
         known = [i for i in ordered_ids if i in by_id]
-        for position, item_id in enumerate(known):
+        known_set = set(known)
+        unlisted = sorted(
+            (i for i in entry["items"] if i["id"] not in known_set),
+            key=lambda i: i["order"],
+        )
+        for position, item_id in enumerate(known + [i["id"] for i in unlisted]):
             by_id[item_id]["order"] = position
 
     # ------------------------------------------------------------------

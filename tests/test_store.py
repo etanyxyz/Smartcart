@@ -543,6 +543,31 @@ async def test_item_order_and_reorder(store):
     assert store.item(lst.id, a.id).order == 0
 
 
+async def test_partial_reorder_renumbers_everything(store):
+    """Partial reorder lists must not leave duplicate order values (#14)."""
+    await store.async_load()
+    a = store.create_section("A")
+    b = store.create_section("B")
+    c = store.create_section("C")
+    store.reorder_sections([b.id])
+    orders = [s.order for s in store.sections()]
+    assert len(orders) == len(set(orders))
+    # listed first, unlisted keep relative order after them
+    customs = [s for s in store.sections() if s.name in ("A", "B", "C")]
+    assert [s.name for s in customs] == ["B", "A", "C"]
+
+    lst = store.create_list("L")
+    x = store.add_item(lst.id, "Milk")
+    y = store.add_item(lst.id, "Eggs")
+    z = store.add_item(lst.id, "Bread")
+    store.reorder_items(lst.id, [z.id])
+    item_orders = [i.order for i in store.items(lst.id)]
+    assert len(item_orders) == len(set(item_orders))
+    assert [i.name for i in sorted(store.items(lst.id), key=lambda i: i.order)] == [
+        "Bread", "Milk", "Eggs"
+    ]
+
+
 async def test_update_item_with_learning(store):
     await store.async_load()
     lst = store.create_list("Weekly")

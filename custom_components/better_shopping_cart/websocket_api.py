@@ -200,9 +200,17 @@ async def websocket_layouts_update(
     connection: websocket_api.connection.ActiveConnection,
     msg: Msg,
 ) -> None:
-    """Handle ``better_shopping_cart/layouts/update``."""
+    """Handle ``better_shopping_cart/layouts/update``.
+
+    Every ``section_order`` / ``hidden_sections`` id must reference an
+    existing section (same rule as templates: no dangling refs).
+    """
     store = get_store(hass)
     try:
+        for key in ("section_order", "hidden_sections"):
+            for section_id in msg.get(key) or []:
+                if store.section(section_id) is None:
+                    raise ValueError(f"unknown section: {section_id}")
         layout = store.update_layout(
             msg["layout_id"],
             name=msg.get("name"),
