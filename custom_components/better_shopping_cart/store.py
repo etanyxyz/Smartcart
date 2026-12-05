@@ -21,6 +21,7 @@ from .const import (
     DEFAULT_SECTIONS,
     DEFAULT_SECTION_ICONS,
     DEFAULT_SETTINGS,
+    HISTORY_LIMIT,
     SECTION_UNCATEGORISED,
     STORAGE_KEY,
     STORAGE_VERSION,
@@ -76,6 +77,7 @@ class BetterShoppingCartStore(Crud):
             changed = self._migrate_default_sections()
             changed |= self._migrate_layout_hidden_sections()
             changed |= self._migrate_settings_keys()
+            changed |= self._migrate_history()
             if changed:
                 await self.async_save()
 
@@ -187,6 +189,26 @@ class BetterShoppingCartStore(Crud):
         if unknown:
             _LOGGER.info("Migrated shopping cart settings (removed %s)", unknown)
         return bool(unknown)
+
+    def _migrate_history(self) -> bool:
+        """Backfill the purchase-history ledger from checked items (#4).
+
+        Older payloads have no ``history`` key; seed it from the items that
+        are currently checked so the re-add history survives the upgrade.
+        Returns True when the payload changed.
+        """
+        if "history" in self.data:
+            return False
+        entries = [
+            {"name": item["name"], "checked_at": item["checked_at"]}
+            for lst in self.data["lists"]
+            for item in lst["items"]
+            if item.get("checked_at")
+        ]
+        entries.sort(key=lambda entry: entry["checked_at"])
+        self.data["history"] = entries[-HISTORY_LIMIT:]
+        _LOGGER.info("Migrated shopping cart history (%d entries)", len(entries))
+        return True
 
     # ------------------------------------------------------------------
     # Read access

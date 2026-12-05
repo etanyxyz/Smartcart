@@ -568,6 +568,56 @@ async def test_partial_reorder_renumbers_everything(store):
     ]
 
 
+async def test_history_survives_clear_and_delete(store):
+    """The purchase-history ledger is independent of live items (#4)."""
+    await store.async_load()
+    lst = store.create_list("Weekly")
+    milk = store.add_item(lst.id, "Milk")
+    bread = store.add_item(lst.id, "Bread")
+    store.check_item(lst.id, milk.id, True)
+    store.check_item(lst.id, bread.id, True)
+    assert store.recent_checked() == ["Bread", "Milk"]
+
+    store.clear_completed(lst.id)
+    assert store.recent_checked() == ["Bread", "Milk"]
+    store.clear_list(lst.id)
+    assert store.recent_checked() == ["Bread", "Milk"]
+    store.delete_list(lst.id)
+    assert store.recent_checked() == ["Bread", "Milk"]
+
+
+async def test_history_backfilled_on_load(store, hass):
+    """Old payloads without a history key seed it from checked items (#4)."""
+    data = default_data()
+    data["sections"] = [
+        {"id": name.lower(), "name": name, "icon": icon, "order": order}
+        for order, (name, icon) in enumerate(DEFAULT_SECTIONS)
+    ]
+    data["lists"] = [
+        {
+            "id": "l1",
+            "name": "Weekly",
+            "layout_id": None,
+            "items": [
+                {
+                    "id": "i1",
+                    "name": "Milk",
+                    "section_id": "dairy",
+                    "checked": True,
+                    "checked_at": "2026-01-01T10:00:00+00:00",
+                }
+            ],
+            "created_at": "",
+            "completed_at": None,
+        }
+    ]
+    del data["history"]
+    await store._store.async_save(data)
+    fresh = BetterShoppingCartStore(hass)
+    await fresh.async_load()
+    assert fresh.recent_checked() == ["Milk"]
+
+
 async def test_update_item_with_learning(store):
     await store.async_load()
     lst = store.create_list("Weekly")

@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 from . import models
-from .const import DEFAULT_SECTION_ICONS, normalise_name
+from .const import DEFAULT_SECTION_ICONS, HISTORY_LIMIT, normalise_name
 from .models import Item, Layout, Section, ShoppingList, Template, TemplateItem
 
 # Sentinel: "field not provided" for update helpers (None has meaning of its own).
@@ -253,6 +253,7 @@ class Crud:
             if not item["checked"]:
                 item["checked"] = True
                 item["checked_at"] = now
+                self._record_history(item["name"], now)
         entry["completed_at"] = now
         return ShoppingList.from_dict(entry)
 
@@ -333,6 +334,8 @@ class Crud:
         item_entry = self._find_item(list_id, item_id)
         item_entry["checked"] = checked
         item_entry["checked_at"] = models.utc_now_iso() if checked else None
+        if checked:
+            self._record_history(item_entry["name"], item_entry["checked_at"])
         return Item.from_dict(item_entry)
 
     def delete_item(self, list_id: str, item_id: str) -> None:
@@ -419,18 +422,19 @@ class Crud:
     def recent_checked(self, limit: int = 20) -> list[str]:
         """Return the most recently checked item names, most recent first.
 
+        Reads the persistent purchase-history ledger (recorded on check),
+        so clearing completed items or deleting lists keeps the history.
         Names are deduplicated so each appears at most once.
         """
-        checked: list[tuple[str, str]] = []
-        for lst in self.data["lists"]:
-            for item in lst["items"]:
-                if item.get("checked_at"):
-                    checked.append((item["checked_at"], item["name"]))
-        checked.sort(key=lambda pair: pair[0], reverse=True)
+        checked = sorted(
+            self.data.get("history", []),
+            key=lambda entry: entry["checked_at"],
+            reverse=True,
+        )
         names: list[str] = []
-        for _, name in checked:
-            if name not in names:
-                names.append(name)
+        for entry in checked:
+            if entry["name"] not in names:
+                names.append(entry["name"])
             if len(names) >= limit:
                 break
         return names
@@ -438,19 +442,23 @@ class Crud:
     def repeat_last(self, list_id: str) -> list[Item]:
         """Copy the items of the most recently completed list into a list.
 
-        The source list keeps its completion state; copied items start
-        unchecked. Returns the created items (empty when no list has been
-        completed yet).
+        The source may be the target list itself (the single-list "repeat
+        last shop" flow): its items are then replaced with fresh unchecked
+        copies instead of duplicating them. For any other source the copies
+        are appended. The source keeps its completion state; copied items
+        start unchecked. Returns the created items (empty when no list has
+        been completed yet).
         """
-        self._find("lists", list_id)
+        entry = self._find("lists", list_id)
         completed = [
-            lst
-            for lst in self.data["lists"]
-            if lst["id"] != list_id and lst.get("completed_at")
+            lst for lst in self.data["lists"] if lst.get("completed_at")
         ]
         if not completed:
             return []
         source = max(completed, key=lambda lst: lst["completed_at"])
+        items = list(source["items"])
+        if source["id"] == list_id:
+            entry["items"] = []
         return [
             self.add_item(
                 list_id,
@@ -460,7 +468,7 @@ class Crud:
                 unit=item.get("unit"),
                 note=item.get("note"),
             )
-            for item in source["items"]
+            for item in items
         ]
 
     # ------------------------------------------------------------------
@@ -472,6 +480,13 @@ class Crud:
     ) -> TemplateItem:
         """Normalise a template item argument to a model."""
         return item if isinstance(item, TemplateItem) else TemplateItem.from_dict(item)
+
+    def _record_history(self, name: str, checked_at: str) -> None:
+        """Append a purchase to the bounded history ledger (#4)."""
+        history = self.data.setdefault("history", [])
+        history.append({"name": name, "checked_at": checked_at})
+        if len(history) > HISTORY_LIMIT:
+            del history[: len(history) - HISTORY_LIMIT]
 
     def _find(self, key: str, entry_id: str) -> dict[str, Any]:
         """Return a raw store entry by id, raising ValueError when missing."""
