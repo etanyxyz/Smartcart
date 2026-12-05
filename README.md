@@ -13,8 +13,8 @@ works with dashboards, the built-in to-do card, and Assist voice).
 
 ## Features (v1)
 
-- **Sections** — create supermarket sections/groups, reorder them (drag or
-  buttons) to match a real store.
+- **Sections** — create supermarket sections/groups, reorder them by
+  dragging to match a real store.
 - **Named layouts** — save a layout per supermarket (e.g. "Tesco", "Costco")
   with its own section order and hidden sections; set a store-wide default or
   pin one per list.
@@ -68,7 +68,7 @@ Go to **Settings → Devices & Services → Add Integration** and select
 entry a name. The integration is single-entry: one store per instance.
 
 The panel appears in the sidebar as **Shopping Cart** (route
-`/shopping-cart`). It seeds itself on first run with nine default sections,
+`/shopping-cart`). It seeds itself on first run with ten default sections,
 a "Weekly" layout, and a "Weekly Shop" list; everything is editable from the
 **Manage store** button.
 
