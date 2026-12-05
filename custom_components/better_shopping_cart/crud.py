@@ -135,7 +135,9 @@ class Crud:
         entry: dict[str, Any] = {
             "id": models.new_id(),
             "name": name,
-            "section_order": [s["id"] for s in self.data["sections"]],
+            # Display order (sorted), not raw array order: the load migration
+            # appends restored defaults to the array end.
+            "section_order": [s.id for s in self.sections()],
             "hidden_sections": [],
         }
         self.data["layouts"].append(entry)

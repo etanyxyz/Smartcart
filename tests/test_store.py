@@ -222,6 +222,35 @@ async def test_load_strips_unknown_settings_keys(store, hass):
     assert fresh.settings() == DEFAULT_SETTINGS
 
 
+async def test_load_runs_all_migrations_in_one_pass(store, hass):
+    """Section changes must not skip the hidden-sections cleanup (#18)."""
+    old_payload = {
+        "version": STORAGE_VERSION,
+        "sections": [
+            {"id": name.lower(), "name": name, "icon": "mdi:cart", "order": order}
+            for order, (name, icon) in enumerate(DEFAULT_SECTIONS)
+            if name != "Produce"  # missing default -> section migration changes data
+        ],
+        "layouts": [
+            {
+                "id": "tesco",
+                "name": "Tesco",
+                "section_order": ["dairy", "meat"],
+                "hidden_sections": ["meat"],
+            }
+        ],
+        "lists": [],
+        "templates": [],
+        "category_map": {},
+        "settings": dict(DEFAULT_SETTINGS),
+    }
+    await store._store.async_save(old_payload)
+    fresh = BetterShoppingCartStore(hass)
+    await fresh.async_load()
+    assert "Produce" in {s.name for s in fresh.sections()}
+    assert fresh.layouts()[0].hidden_sections == []
+
+
 async def test_load_migrates_layout_hidden_sections(store, hass):
     """The "Hidden sections" UI is gone (NOTES: Layouts tab), so stored
     hidden lists are cleared on load: every section in a layout's order is

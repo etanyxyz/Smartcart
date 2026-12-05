@@ -70,11 +70,13 @@ class BetterShoppingCartStore(Crud):
             self._data = self._seed()
         else:
             self._data = stored
-            if (
-                self._migrate_default_sections()
-                or self._migrate_layout_hidden_sections()
-                or self._migrate_settings_keys()
-            ):
+            # Run every migration: `or` would short-circuit and skip the
+            # remaining cleanups for one restart whenever an earlier one
+            # changed the payload.
+            changed = self._migrate_default_sections()
+            changed |= self._migrate_layout_hidden_sections()
+            changed |= self._migrate_settings_keys()
+            if changed:
                 await self.async_save()
 
     async def async_save(self) -> None:
