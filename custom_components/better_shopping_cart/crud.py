@@ -104,8 +104,10 @@ class Crud:
         """Set the custom section order from a full or partial id list.
 
         Default sections keep their fixed canonical positions (NOTES:
-        Sections tab); unknown ids are ignored; custom sections are
-        renumbered contiguously after the defaults.
+        Sections tab); unknown ids are ignored. Listed custom sections take
+        the given order; unlisted ones keep their relative order after them.
+        All customs are renumbered contiguously after the defaults, so a
+        partial list never leaves duplicate order values.
         """
         by_id = {s["id"]: s for s in self.data["sections"]}
         known = [i for i in ordered_ids if i in by_id]
@@ -121,8 +123,19 @@ class Crud:
         for position, section_id in enumerate(known):
             if section_id in expected and expected[section_id] != position:
                 raise ValueError("default sections cannot be reordered")
+        listed = [i for i in known if i not in expected]
+        listed_set = set(listed)
+        unlisted = sorted(
+            (
+                s
+                for s in self.data["sections"]
+                if normalise_name(s["name"]) not in DEFAULT_SECTION_ICONS
+                and s["id"] not in listed_set
+            ),
+            key=lambda s: s["order"],
+        )
         for offset, section_id in enumerate(
-            (i for i in known if i not in expected)
+            listed + [s["id"] for s in unlisted]
         ):
             by_id[section_id]["order"] = len(defaults) + offset
 

@@ -425,6 +425,21 @@ async def test_create_list_requires_valid_layout(store):
         store.create_list("Weekly", layout_id="nope")
 
 
+async def test_delete_list_clears_active_list_setting(store):
+    """Deleting the active list must not leave a dangling reference (#11)."""
+    await store.async_load()
+    lst = store.create_list("Weekly")
+    store.update_settings({"active_list_id": lst.id})
+    store.delete_list(lst.id)
+    assert store.settings()["active_list_id"] is None
+    # deleting a non-active list leaves the setting alone
+    other = store.create_list("Party")
+    active = store.create_list("Active")
+    store.update_settings({"active_list_id": active.id})
+    store.delete_list(other.id)
+    assert store.settings()["active_list_id"] == active.id
+
+
 async def test_clear_list_and_completed(store):
     await store.async_load()
     lst = store.create_list("Weekly")
